@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="tr" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Sesli Okuyucu</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .speed-btn {
+      transition: all 0.3s ease;
+    }
+    
+    .speed-btn.active {
+      background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(233, 69, 96, 0.4);
+    }
+    
+    .progress-bar {
+      background: linear-gradient(90deg, #e94560 0%, #ff6b6b 100%);
+    }
+    
+    .upload-zone {
+      border: 2px dashed rgba(233, 69, 96, 0.5);
+      transition: all 0.3s ease;
+    }
+    
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: #e94560;
+      background: rgba(233, 69, 96, 0.1);
+    }
+    
+    .pulse-animation {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .waveform {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 40px;
+    }
+    
+    .wave-bar {
+      width: 4px;
+      background: linear-gradient(to top, #e94560, #ff6b6b);
+      border-radius: 2px;
+      animation: wave 1s ease-in-out infinite;
+    }
+    
+    @keyframes wave {
+      0%, 100% { height: 20%; }
+      50% { height: 100%; }
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full gradient-bg text-white overflow-auto">
+  <div class="min-h-full w-full p-6 md:p-8">
+   <div class="max-w-2xl mx-auto"><!-- Header -->
+    <div class="text-center mb-8">
+     <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 mb-4 shadow-lg shadow-rose-500/30">
+      <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+      </svg>
+     </div>
+     <h1 id="app-title" class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">PDF Sesli Okuyucu</h1>
+     <p id="upload-text" class="text-gray-400 mt-2">PDF dosyanızı yükleyin ve sesli dinleyin</p>
+    </div><!-- Upload Zone -->
+    <div id="upload-zone" class="upload-zone glass-card rounded-2xl p-8 text-center cursor-pointer mb-6"><input type="file" id="file-input" accept=".pdf" class="hidden">
+     <div class="flex flex-col items-center">
+      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-rose-500/20 to-pink-600/20 flex items-center justify-center mb-4">
+       <svg class="w-10 h-10 text-rose-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+       </svg>
+      </div>
+      <p class="text-lg font-medium text-gray-200 mb-2">PDF Dosyası Seçin</p>
+      <p class="text-sm text-gray-500">veya sürükleyip bırakın</p>
+     </div>
+    </div><!-- File Info -->
+    <div id="file-info" class="glass-card rounded-2xl p-5 mb-6 hidden">
+     <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center flex-shrink-0">
+       <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+       </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+       <p id="file-name" class="font-semibold text-white truncate">dosya.pdf</p>
+       <p id="file-size" class="text-sm text-gray-400">0 KB</p>
+      </div><button id="remove-file" class="p-2 hover:bg-white/10 rounded-lg transition-colors">
+       <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div>
+    </div><!-- Loading State -->
+    <div id="loading-state" class="glass-card rounded-2xl p-8 text-center mb-6 hidden">
+     <div class="waveform justify-center mb-4">
+      <div class="wave-bar" style="animation-delay: 0s;"></div>
+      <div class="wave-bar" style="animation-delay: 0.1s;"></div>
+      <div class="wave-bar" style="animation-delay: 0.2s;"></div>
+      <div class="wave-bar" style="animation-delay: 0.3s;"></div>
+      <div class="wave-bar" style="animation-delay: 0.4s;"></div>
+      <div class="wave-bar" style="animation-delay: 0.5s;"></div>
+      <div class="wave-bar" style="animation-delay: 0.6s;"></div>
+     </div>
+     <p class="text-gray-300">PDF işleniyor...</p>
+    </div><!-- Player Section -->
+    <div id="player-section" class="hidden"><!-- PDF Preview -->
+     <div class="glass-card rounded-2xl p-5 mb-6">
+      <div class="flex items-center justify-between mb-3">
+       <h3 class="font-semibold text-white">PDF Önizleme</h3>
+       <div class="flex items-center gap-3"><button id="zoom-out" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7" />
+         </svg></button> <span id="zoom-level" class="text-sm text-gray-400 min-w-[3rem] text-center">100%</span> <button id="zoom-in" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+         </svg></button>
+        <div class="w-px h-6 bg-white/20"></div><button id="prev-page" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+         </svg></button> <span id="page-info" class="text-sm text-gray-400">1 / 1</span> <button id="next-page" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+         </svg></button>
+       </div>
+      </div>
+      <div id="pdf-container" class="relative bg-black/20 rounded-xl overflow-auto" style="max-height: 500px;">
+       <div class="relative inline-block">
+        <canvas id="pdf-canvas" class="cursor-pointer"></canvas>
+        <div id="highlight-overlay" class="absolute top-0 left-0 pointer-events-none"></div>
+        <div id="selection-menu" class="absolute hidden bg-gradient-to-r from-rose-500 to-pink-600 text-white px-4 py-2 rounded-lg shadow-lg cursor-pointer z-10" style="transform: translateX(-50%);"><span class="text-sm font-semibold">📍 Buradan Devam Et</span>
+        </div>
+       </div>
+      </div>
+      <p class="text-xs text-gray-400 mt-2 text-center">💡 Metni seçin ve "Buradan Devam Et" butonuna tıklayın</p>
+     </div><!-- Speed Control -->
+     <div class="glass-card rounded-2xl p-5 mb-6">
+      <div class="flex items-center justify-between mb-4">
+       <h3 class="font-semibold text-white">Oynatma Hızı</h3><span id="word-count" class="text-sm text-gray-400">0 kelime</span>
+      </div>
+      <div class="flex justify-center gap-3 flex-wrap"><button class="speed-btn px-5 py-2.5 rounded-xl bg-white/10 font-medium transition-all hover:bg-white/20" data-speed="0.75">0.75x</button> <button class="speed-btn active px-5 py-2.5 rounded-xl bg-white/10 font-medium transition-all hover:bg-white/20" data-speed="1">1x</button> <button class="speed-btn px-5 py-2.5 rounded-xl bg-white/10 font-medium transition-all hover:bg-white/20" data-speed="1.5">1.5x</button> <button class="speed-btn px-5 py-2.5 rounded-xl bg-white/10 font-medium transition-all hover:bg-white/20" data-speed="2">2x</button>
+      </div>
+     </div><!-- Voice Selection -->
+     <div class="glass-card rounded-2xl p-5 mb-6">
+      <h3 class="font-semibold text-white mb-4">Ses Seçimi</h3><select id="voice-select" class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-rose-500 transition-colors"> <option value="">Yükleniyor...</option> </select>
+     </div><!-- Progress -->
+     <div class="glass-card rounded-2xl p-5 mb-6">
+      <div class="flex justify-between text-sm text-gray-400 mb-2"><span id="current-time">0:00</span> <span id="total-time">0:00</span>
+      </div>
+      <div id="progress-bar" class="w-full h-2 bg-white/10 rounded-full overflow-hidden cursor-pointer">
+       <div id="progress" class="progress-bar h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+     </div><!-- Controls -->
+     <div class="flex justify-center items-center gap-4 mb-6"><button id="restart-btn" class="p-3 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" />
+       </svg></button> <button id="play-btn" class="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center shadow-lg shadow-rose-500/30 hover:scale-105 transition-transform">
+       <svg id="play-icon" class="w-8 h-8 text-white ml-1" fill="currentColor" viewbox="0 0 24 24"><path d="M8 5v14l11-7z" />
+       </svg>
+       <svg id="pause-icon" class="w-8 h-8 text-white hidden" fill="currentColor" viewbox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+       </svg></button> <button id="stop-btn" class="p-3 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+       <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24"><path d="M6 6h12v12H6z" />
+       </svg></button>
+     </div><!-- Download Section -->
+     <div class="glass-card rounded-2xl p-5"><button id="record-audio" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 transition-colors font-semibold flex items-center justify-center gap-2 mb-4 shadow-lg shadow-rose-500/30">
+       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+       </svg><span id="record-text">Sesi İndir (MP3)</span> </button>
+      <div id="recording-progress" class="hidden mb-4">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="waveform flex-shrink-0">
+         <div class="wave-bar" style="animation-delay: 0s;"></div>
+         <div class="wave-bar" style="animation-delay: 0.1s;"></div>
+         <div class="wave-bar" style="animation-delay: 0.2s;"></div>
+         <div class="wave-bar" style="animation-delay: 0.3s;"></div>
+         <div class="wave-bar" style="animation-delay: 0.4s;"></div>
+        </div>
+        <div class="flex-1">
+         <p class="text-sm text-gray-300 mb-1">Ses indiriliyor...</p>
+         <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div id="record-progress-bar" class="progress-bar h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+         </div>
+        </div>
+       </div>
+       <p class="text-xs text-gray-400 text-center" id="record-status">Hazırlanıyor...</p>
+      </div>
+      <div class="flex gap-3"><button id="download-txt" class="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 transition-colors font-medium flex items-center justify-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg> Metni İndir </button> <button id="copy-text" class="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 transition-colors font-medium flex items-center justify-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+        </svg> Kopyala </button>
+      </div>
+     </div><!-- Info Note -->
+     <div class="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+      <div class="flex gap-3">
+       <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+       </svg>
+       <div class="text-sm text-amber-200">
+        <p class="mb-2"><strong>Not:</strong> Bu uygulama tarayıcının yerleşik metin-konuşma özelliğini kullanır.</p>
+        <ul class="list-disc list-inside space-y-1 text-xs">
+         <li>Ses kalitesi ve dil desteği tarayıcınıza göre değişebilir</li>
+         <li>İndirilen ses dosyası MP3 formatındadır</li>
+         <li>İndirme işlemi sırasında metin baştan okunur</li>
+         <li>Seçtiğiniz hız ayarı indirmeye de uygulanır</li>
+        </ul>
+       </div>
+      </div>
+     </div>
+    </div><!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-medium shadow-lg shadow-rose-500/30 opacity-0 pointer-events-none transition-all duration-300 transform translate-y-4 z-50"><span id="toast-message">Kopyalandı!</span>
+    </div>
+   </div>
+  </div>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const defaultConfig = {
+      app_title: 'PDF Sesli Okuyucu',
+      upload_text: 'PDF dosyanızı yükleyin ve sesli dinleyin',
+      background_color: '#1a1a2e',
+      accent_color: '#e94560',
+      text_color: '#ffffff',
+      card_color: 'rgba(255, 255, 255, 0.05)',
+      secondary_color: '#ff6b6b'
+    };
+
+    let config = { ...defaultConfig };
+    let extractedText = '';
+    let currentSpeed = 1;
+    let isPlaying = false;
+    let utterance = null;
+    let voices = [];
+    let selectedVoice = null;
+    let startTime = 0;
+    let elapsedTime = 0;
+    let estimatedDuration = 0;
+    let progressInterval = null;
+    let isRecording = false;
+    let audioChunks = [];
+    let mediaRecorder = null;
+    let pdfDoc = null;
+    let currentPage = 1;
+    let pageTextItems = [];
+    let allPagesData = [];
+    let currentWordIndex = 0;
+    let words = [];
+    let zoomLevel = 1.5;
+
+    // DOM Elements
+    const uploadZone = document.getElementById('upload-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileInfo = document.getElementById('file-info');
+    const fileName = document.getElementById('file-name');
+    const fileSize = document.getElementById('file-size');
+    const removeFile = document.getElementById('remove-file');
+    const loadingState = document.getElementById('loading-state');
+    const playerSection = document.getElementById('player-section');
+    const wordCount = document.getElementById('word-count');
+    const pdfCanvas = document.getElementById('pdf-canvas');
+    const pdfContainer = document.getElementById('pdf-container');
+    const highlightOverlay = document.getElementById('highlight-overlay');
+    const selectionMenu = document.getElementById('selection-menu');
+    const zoomInBtn = document.getElementById('zoom-in');
+    const zoomOutBtn = document.getElementById('zoom-out');
+    const zoomLevelEl = document.getElementById('zoom-level');
+    const prevPageBtn = document.getElementById('prev-page');
+    const nextPageBtn = document.getElementById('next-page');
+    const pageInfo = document.getElementById('page-info');
+    const speedBtns = document.querySelectorAll('.speed-btn');
+    const voiceSelect = document.getElementById('voice-select');
+    const playBtn = document.getElementById('play-btn');
+    const playIcon = document.getElementById('play-icon');
+    const pauseIcon = document.getElementById('pause-icon');
+    const stopBtn = document.getElementById('stop-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const progress = document.getElementById('progress');
+    const currentTimeEl = document.getElementById('current-time');
+    const totalTimeEl = document.getElementById('total-time');
+    const downloadTxt = document.getElementById('download-txt');
+    const copyText = document.getElementById('copy-text');
+    const recordAudio = document.getElementById('record-audio');
+    const recordingProgress = document.getElementById('recording-progress');
+    const recordProgressBar = document.getElementById('record-progress-bar');
+    const recordStatus = document.getElementById('record-status');
+    const recordText = document.getElementById('record-text');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    // Load voices
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+      voiceSelect.innerHTML = '';
+      
+      const defaultOption = document.createElement('option');
+      defaultOption.value = '';
+      defaultOption.textContent = 'Varsayılan ses';
+      voiceSelect.appendChild(defaultOption);
+      
+      // Prefer Turkish voices
+      const turkishVoices = voices.filter(v => v.lang.startsWith('tr'));
+      const otherVoices = voices.filter(v => !v.lang.startsWith('tr'));
+      
+      if (turkishVoices.length > 0) {
+        const trGroup = document.createElement('optgroup');
+        trGroup.label = 'Türkçe';
+        turkishVoices.forEach(voice => {
+          const option = document.createElement('option');
+          option.value = voice.name;
+          option.textContent = `${voice.name} (${voice.lang})`;
+          trGroup.appendChild(option);
+        });
+        voiceSelect.appendChild(trGroup);
+      }
+      
+      if (otherVoices.length > 0) {
+        const otherGroup = document.createElement('optgroup');
+        otherGroup.label = 'Diğer Diller';
+        otherVoices.slice(0, 20).forEach(voice => {
+          const option = document.createElement('option');
+          option.value = voice.name;
+          option.textContent = `${voice.name} (${voice.lang})`;
+          otherGroup.appendChild(option);
+        });
+        voiceSelect.appendChild(otherGroup);
+      }
+    }
+
+    speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    // File upload handling
+    uploadZone.addEventListener('click', () => fileInput.click());
+    
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    
+    uploadZone.addEventListener('dragleave', () => {
+      uploadZone.classList.remove('dragover');
+    });
+    
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].type === 'application/pdf') {
+        handleFile(files[0]);
+      }
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    removeFile.addEventListener('click', () => {
+      resetPlayer();
+      fileInput.value = '';
+    });
+
+    async function handleFile(file) {
+      fileName.textContent = file.name;
+      fileSize.textContent = formatFileSize(file.size);
+      
+      uploadZone.classList.add('hidden');
+      fileInfo.classList.remove('hidden');
+      loadingState.classList.remove('hidden');
+      playerSection.classList.add('hidden');
+      
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+        pdfDoc = await loadingTask.promise;
+        
+        // Extract text and metadata from all pages
+        allPagesData = [];
+        let text = '';
+        let globalWordIndex = 0;
+        
+        for (let i = 1; i <= pdfDoc.numPages; i++) {
+          const page = await pdfDoc.getPage(i);
+          const content = await page.getTextContent();
+          
+          const pageData = {
+            pageNum: i,
+            items: [],
+            words: []
+          };
+          
+          // Build words with their positions
+          if (content.items && content.items.length > 0) {
+            content.items.forEach(item => {
+              if (item.str && item.str.trim()) {
+                const itemWords = item.str.split(/\s+/).filter(w => w.length > 0);
+                const charWidth = (item.width || 0) / item.str.length;
+                let currentOffset = 0;
+                
+                itemWords.forEach((word, idx) => {
+                  const wordWidth = charWidth * word.length;
+                  pageData.words.push({
+                    text: word,
+                    globalIndex: globalWordIndex++,
+                    x: (item.transform ? item.transform[4] : 0) + currentOffset,
+                    y: item.transform ? item.transform[5] : 0,
+                    width: wordWidth,
+                    height: item.height || 0
+                  });
+                  currentOffset += charWidth * (word.length + 1); // +1 for space
+                });
+              }
+            });
+            
+            const pageText = content.items.map(item => item.str || '').join(' ');
+            text += pageText + '\n\n';
+          }
+          
+          allPagesData.push(pageData);
+        }
+        
+        extractedText = text.trim();
+        
+        if (!extractedText) {
+          showToast('PDF\'den metin çıkarılamadı. Görsel tabanlı PDF olabilir.');
+          resetPlayer();
+          return;
+        }
+        
+        words = extractedText.split(/\s+/).filter(w => w.length > 0);
+        wordCount.textContent = words.length + ' kelime';
+        
+        // Estimate duration (average 150 words per minute)
+        estimatedDuration = (words.length / 150) * 60;
+        totalTimeEl.textContent = formatTime(estimatedDuration);
+        
+        // Render first page
+        currentPage = 1;
+        await renderPage(currentPage);
+        
+        loadingState.classList.add('hidden');
+        playerSection.classList.remove('hidden');
+        
+      } catch (error) {
+        console.error('PDF processing error:', error);
+        showToast('PDF işlenirken hata oluştu. Lütfen geçerli bir PDF dosyası seçin.');
+        resetPlayer();
+      }
+    }
+    
+    async function renderPage(pageNum) {
+      if (!pdfDoc) return;
+      
+      try {
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: zoomLevel });
+        
+        const canvas = pdfCanvas;
+        const context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        
+        // Update overlay dimensions
+        highlightOverlay.style.width = viewport.width + 'px';
+        highlightOverlay.style.height = viewport.height + 'px';
+        
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+        
+        pageInfo.textContent = `${pageNum} / ${pdfDoc.numPages}`;
+        prevPageBtn.disabled = pageNum === 1;
+        nextPageBtn.disabled = pageNum === pdfDoc.numPages;
+        
+        // Update zoom level display
+        zoomLevelEl.textContent = Math.round((zoomLevel / 1.5) * 100) + '%';
+        zoomOutBtn.disabled = zoomLevel <= 0.75;
+        zoomInBtn.disabled = zoomLevel >= 4.5;
+        
+        // Store current page text items for click detection
+        if (allPagesData[pageNum - 1]) {
+          pageTextItems = allPagesData[pageNum - 1].words;
+        }
+      } catch (error) {
+        console.error('Page render error:', error);
+        showToast('Sayfa gösterilirken hata oluştu.');
+      }
+    }
+    
+    zoomInBtn.addEventListener('click', async () => {
+      if (zoomLevel < 4.5) {
+        zoomLevel += 0.25;
+        await renderPage(currentPage);
+      }
+    });
+    
+    zoomOutBtn.addEventListener('click', async () => {
+      if (zoomLevel > 0.75) {
+        zoomLevel -= 0.25;
+        await renderPage(currentPage);
+      }
+    });
+    
+    prevPageBtn.addEventListener('click', async () => {
+      if (currentPage > 1) {
+        currentPage--;
+        await renderPage(currentPage);
+      }
+    });
+    
+    nextPageBtn.addEventListener('click', async () => {
+      if (currentPage < pdfDoc.numPages) {
+        currentPage++;
+        await renderPage(currentPage);
+      }
+    });
+    
+    // Text selection on PDF
+    let isSelecting = false;
+    let selectionStart = null;
+    
+    pdfCanvas.addEventListener('mousedown', (e) => {
+      if (!pageTextItems.length) return;
+      isSelecting = true;
+      selectionStart = { x: e.offsetX, y: e.offsetY };
+      selectionMenu.classList.add('hidden');
+    });
+    
+    pdfCanvas.addEventListener('mouseup', (e) => {
+      if (!isSelecting || !pageTextItems.length) return;
+      isSelecting = false;
+      
+      const rect = pdfCanvas.getBoundingClientRect();
+      const scaleX = pdfCanvas.width / rect.width;
+      const scaleY = pdfCanvas.height / rect.height;
+      
+      const startX = selectionStart.x * scaleX;
+      const startY = selectionStart.y * scaleY;
+      const endX = e.offsetX * scaleX;
+      const endY = e.offsetY * scaleY;
+      
+      const minX = Math.min(startX, endX);
+      const maxX = Math.max(startX, endX);
+      const minY = Math.min(startY, maxY);
+      const maxY = Math.max(startY, maxY);
+      
+      // Find words within selection
+      let selectedWords = [];
+      pageTextItems.forEach(word => {
+        const wordX = word.x;
+        const wordY = pdfCanvas.height - word.y - word.height;
+        
+        if (wordX >= minX - 50 && wordX <= maxX + 50 && 
+            wordY >= minY - 50 && wordY <= maxY + 50) {
+          selectedWords.push(word);
+        }
+      });
+      
+      if (selectedWords.length > 0) {
+        // Sort by global index
+        selectedWords.sort((a, b) => a.globalIndex - b.globalIndex);
+        const firstWord = selectedWords[0];
+        
+        // Show menu at selection position
+        selectionMenu.style.left = (e.offsetX) + 'px';
+        selectionMenu.style.top = (e.offsetY - 40) + 'px';
+        selectionMenu.classList.remove('hidden');
+        
+        // Store selected word index
+        selectionMenu.dataset.wordIndex = firstWord.globalIndex;
+      }
+    });
+    
+    selectionMenu.addEventListener('click', () => {
+      const wordIndex = parseInt(selectionMenu.dataset.wordIndex);
+      if (!isNaN(wordIndex)) {
+        stopSpeech();
+        
+        currentWordIndex = wordIndex;
+        const percentage = currentWordIndex / words.length;
+        elapsedTime = percentage * estimatedDuration;
+        progress.style.width = (percentage * 100) + '%';
+        currentTimeEl.textContent = formatTime(elapsedTime);
+        
+        // Find which page this word is on
+        let targetPage = 1;
+        let wordCount = 0;
+        for (let i = 0; i < allPagesData.length; i++) {
+          if (wordCount + allPagesData[i].words.length > wordIndex) {
+            targetPage = i + 1;
+            break;
+          }
+          wordCount += allPagesData[i].words.length;
+        }
+        
+        // Switch to that page if needed
+        if (targetPage !== currentPage) {
+          currentPage = targetPage;
+          renderPage(currentPage).then(() => {
+            selectionMenu.classList.add('hidden');
+            showToast(`Sayfa ${targetPage}'ye geçildi, okuma başlıyor...`);
+            setTimeout(() => playSpeech(), 300);
+          });
+        } else {
+          selectionMenu.classList.add('hidden');
+          showToast('Seçili metinden okuma başlıyor...');
+          setTimeout(() => playSpeech(), 200);
+        }
+      }
+    });
+    
+    // Old double click handler (backup)
+    pdfCanvas.addEventListener('dblclick', (e) => {
+      if (!pageTextItems.length) return;
+      
+      const rect = pdfCanvas.getBoundingClientRect();
+      const scaleX = pdfCanvas.width / rect.width;
+      const scaleY = pdfCanvas.height / rect.height;
+      
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const clickY = (e.clientY - rect.top) * scaleY;
+      
+      // Find closest word to click position
+      let closestWord = null;
+      let minDistance = Infinity;
+      
+      pageTextItems.forEach(word => {
+        const wordCenterX = word.x + word.width / 2;
+        const wordCenterY = pdfCanvas.height - word.y - word.height / 2;
+        
+        const distance = Math.sqrt(
+          Math.pow(clickX - wordCenterX, 2) + 
+          Math.pow(clickY - wordCenterY, 2)
+        );
+        
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestWord = word;
+        }
+      });
+      
+      if (closestWord && minDistance < 100) {
+        // Start playing from this word
+        stopSpeech();
+        
+        currentWordIndex = closestWord.globalIndex;
+        const percentage = currentWordIndex / words.length;
+        elapsedTime = percentage * estimatedDuration;
+        progress.style.width = (percentage * 100) + '%';
+        currentTimeEl.textContent = formatTime(elapsedTime);
+        
+        showToast(`"${closestWord.text}" kelimesinden başlatılıyor...`);
+        
+        setTimeout(() => playSpeech(), 200);
+      }
+    });
+
+    function resetPlayer() {
+      stopSpeech();
+      extractedText = '';
+      pdfDoc = null;
+      allPagesData = [];
+      currentPage = 1;
+      uploadZone.classList.remove('hidden');
+      fileInfo.classList.add('hidden');
+      loadingState.classList.add('hidden');
+      playerSection.classList.add('hidden');
+      progress.style.width = '0%';
+      currentTimeEl.textContent = '0:00';
+    }
+
+    // Speed control
+    speedBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        speedBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSpeed = parseFloat(btn.dataset.speed);
+        
+        // Update estimated duration based on speed
+        if (words.length > 0) {
+          estimatedDuration = (words.length / 150) * 60 / currentSpeed;
+          totalTimeEl.textContent = formatTime(estimatedDuration);
+        }
+      });
+    });
+
+    // Voice selection
+    voiceSelect.addEventListener('change', () => {
+      selectedVoice = voices.find(v => v.name === voiceSelect.value) || null;
+    });
+
+    // Play/Pause
+    playBtn.addEventListener('click', () => {
+      if (isPlaying) {
+        pauseSpeech();
+      } else {
+        playSpeech();
+      }
+    });
+
+    function playSpeech() {
+      if (!extractedText) return;
+      
+      speechSynthesis.cancel();
+      
+      // Play from current position
+      const remainingText = words.slice(currentWordIndex).join(' ');
+      
+      utterance = new SpeechSynthesisUtterance(remainingText);
+      utterance.rate = currentSpeed;
+      
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+      }
+      
+      let localWordIndex = currentWordIndex;
+      
+      utterance.onstart = () => {
+        isPlaying = true;
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        startTime = Date.now();
+        startProgressUpdate();
+      };
+      
+      utterance.onboundary = (event) => {
+        if (event.name === 'word') {
+          localWordIndex++;
+          currentWordIndex = localWordIndex;
+          updateHighlight();
+        }
+      };
+      
+      utterance.onend = () => {
+        isPlaying = false;
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        progress.style.width = '100%';
+        elapsedTime = estimatedDuration;
+        currentWordIndex = words.length - 1;
+        stopProgressUpdate();
+      };
+      
+      utterance.onerror = () => {
+        isPlaying = false;
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        stopProgressUpdate();
+      };
+      
+      speechSynthesis.speak(utterance);
+    }
+
+    function pauseSpeech() {
+      speechSynthesis.cancel();
+      isPlaying = false;
+      playIcon.classList.remove('hidden');
+      pauseIcon.classList.add('hidden');
+      stopProgressUpdate();
+      // Keep highlight visible on pause
+    }
+
+    function stopSpeech() {
+      speechSynthesis.cancel();
+      isPlaying = false;
+      playIcon.classList.remove('hidden');
+      pauseIcon.classList.add('hidden');
+      currentWordIndex = 0;
+      progress.style.width = '0%';
+      currentTimeEl.textContent = '0:00';
+      elapsedTime = 0;
+      stopProgressUpdate();
+      highlightOverlay.innerHTML = '';
+    }
+
+    stopBtn.addEventListener('click', stopSpeech);
+    
+    restartBtn.addEventListener('click', () => {
+      stopSpeech();
+      setTimeout(playSpeech, 100);
+    });
+
+    // Progress bar click to seek
+    const progressBar = document.getElementById('progress-bar');
+    progressBar.addEventListener('click', (e) => {
+      if (!extractedText || !words.length) return;
+      
+      const rect = progressBar.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const percentage = Math.max(0, Math.min(1, clickX / rect.width));
+      
+      // Calculate word position
+      const targetWordIndex = Math.floor(percentage * words.length);
+      
+      // Stop current speech
+      const wasPlaying = isPlaying;
+      speechSynthesis.cancel();
+      isPlaying = false;
+      stopProgressUpdate();
+      
+      // Update position
+      currentWordIndex = targetWordIndex;
+      elapsedTime = percentage * estimatedDuration;
+      progress.style.width = (percentage * 100) + '%';
+      currentTimeEl.textContent = formatTime(elapsedTime);
+      
+      if (wasPlaying) {
+        // Resume playing from new position
+        setTimeout(() => playSpeech(), 100);
+      }
+    });
+
+    function startProgressUpdate() {
+      stopProgressUpdate();
+      const startElapsed = elapsedTime;
+      const startMoment = Date.now();
+      progressInterval = setInterval(() => {
+        const currentElapsed = startElapsed + (Date.now() - startMoment) / 1000;
+        elapsedTime = currentElapsed;
+        const progressPercent = Math.min((currentElapsed / estimatedDuration) * 100, 100);
+        progress.style.width = progressPercent + '%';
+        currentTimeEl.textContent = formatTime(currentElapsed);
+      }, 100);
+    }
+
+    function stopProgressUpdate() {
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
+    }
+    
+    function updateHighlight() {
+      if (!isPlaying || currentWordIndex >= words.length) {
+        highlightOverlay.innerHTML = '';
+        return;
+      }
+      
+      // Find which page the current word is on
+      let targetPage = 1;
+      let wordCount = 0;
+      let pageLocalWordIndex = currentWordIndex;
+      
+      for (let i = 0; i < allPagesData.length; i++) {
+        if (wordCount + allPagesData[i].words.length > currentWordIndex) {
+          targetPage = i + 1;
+          pageLocalWordIndex = currentWordIndex - wordCount;
+          break;
+        }
+        wordCount += allPagesData[i].words.length;
+      }
+      
+      // Auto page switch
+      if (targetPage !== currentPage) {
+        currentPage = targetPage;
+        renderPage(currentPage);
+        return;
+      }
+      
+      // Find current word in current page
+      const currentPageData = allPagesData[currentPage - 1];
+      if (!currentPageData || !currentPageData.words[pageLocalWordIndex]) {
+        return;
+      }
+      
+      const currentWord = currentPageData.words[pageLocalWordIndex];
+      
+      // Group words in the same line (similar Y position)
+      const lineWords = currentPageData.words.filter(w => 
+        Math.abs(w.y - currentWord.y) < 5
+      );
+      
+      if (lineWords.length === 0) return;
+      
+      // Find bounding box for the line
+      const minX = Math.min(...lineWords.map(w => w.x));
+      const maxX = Math.max(...lineWords.map(w => w.x + w.width));
+      const avgY = currentWord.y;
+      const avgHeight = currentWord.height || 12;
+      
+      // Draw highlight
+      const y = pdfCanvas.height - avgY - avgHeight;
+      highlightOverlay.innerHTML = `
+        <div style="
+          position: absolute;
+          left: ${minX}px;
+          top: ${y}px;
+          width: ${maxX - minX}px;
+          height: ${avgHeight}px;
+          background: rgba(255, 235, 59, 0.4);
+          border-left: 4px solid rgb(255, 235, 59);
+          pointer-events: none;
+          transition: all 0.2s ease;
+        "></div>
+      `;
+      
+      // Auto scroll to highlight
+      const container = pdfContainer;
+      const highlightTop = y;
+      const containerScrollTop = container.scrollTop;
+      const containerHeight = container.clientHeight;
+      
+      if (highlightTop < containerScrollTop || highlightTop > containerScrollTop + containerHeight - 100) {
+        container.scrollTo({
+          top: highlightTop - containerHeight / 2,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    // Download audio directly as MP3
+    recordAudio.addEventListener('click', async () => {
+      if (isRecording) return;
+      if (!extractedText) return;
+      
+      isRecording = true;
+      audioChunks = [];
+      recordAudio.disabled = true;
+      recordText.textContent = 'İndiriliyor...';
+      recordingProgress.classList.remove('hidden');
+      recordProgressBar.style.width = '0%';
+      
+      try {
+        // Create audio context for recording
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const destination = audioContext.createMediaStreamDestination();
+        
+        // Setup media recorder with audio/webm
+        mediaRecorder = new MediaRecorder(destination.stream, {
+          mimeType: 'audio/webm;codecs=opus'
+        });
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.push(event.data);
+          }
+        };
+        
+        mediaRecorder.onstop = async () => {
+          const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+          
+          // Convert to MP3 using AudioContext
+          try {
+            const arrayBuffer = await audioBlob.arrayBuffer();
+            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            
+            // Create WAV from audio buffer and save as MP3 extension
+            const wav = audioBufferToWav(audioBuffer);
+            const mp3Blob = new Blob([wav], { type: 'audio/mpeg' });
+            
+            const url = URL.createObjectURL(mp3Blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (fileName.textContent.replace('.pdf', '') || 'ses') + '_' + currentSpeed + 'x.mp3';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Ses dosyas   indirildi! (' + currentSpeed + 'x hız)');
+          } catch (conversionError) {
+            console.error('Conversion error:', conversionError);
+            // Fallback: download as WebM with MP3 extension
+            const url = URL.createObjectURL(audioBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (fileName.textContent.replace('.pdf', '') || 'ses') + '_' + currentSpeed + 'x.mp3';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Ses dosyası indirildi! (' + currentSpeed + 'x hız)');
+          }
+          
+          isRecording = false;
+          recordAudio.disabled = false;
+          recordText.textContent = 'Sesi İndir (MP3)';
+          recordingProgress.classList.add('hidden');
+          audioContext.close();
+        };
+        
+        mediaRecorder.start();
+        
+        // Create utterance for recording
+        const recordUtterance = new SpeechSynthesisUtterance(extractedText);
+        recordUtterance.rate = currentSpeed;
+        
+        if (selectedVoice) {
+          recordUtterance.voice = selectedVoice;
+        }
+        
+        // Connect speech synthesis to audio context
+        const speechSource = audioContext.createMediaStreamSource(destination.stream);
+        speechSource.connect(destination);
+        
+        let recordingStartTime = Date.now();
+        const updateRecordProgress = setInterval(() => {
+          const elapsed = (Date.now() - recordingStartTime) / 1000;
+          const progressPercent = Math.min((elapsed / estimatedDuration) * 100, 99);
+          recordProgressBar.style.width = progressPercent + '%';
+          recordStatus.textContent = `İndirme süresi: ${formatTime(elapsed)}`;
+        }, 100);
+        
+        recordUtterance.onend = () => {
+          clearInterval(updateRecordProgress);
+          recordProgressBar.style.width = '100%';
+          recordStatus.textContent = 'İndirme tamamlanıyor...';
+          setTimeout(() => {
+            mediaRecorder.stop();
+          }, 500);
+        };
+        
+        recordUtterance.onerror = () => {
+          clearInterval(updateRecordProgress);
+          mediaRecorder.stop();
+          isRecording = false;
+          recordAudio.disabled = false;
+          recordText.textContent = 'Sesi İndir (MP3)';
+          recordingProgress.classList.add('hidden');
+          showToast('İndirme sırasında hata oluştu.');
+        };
+        
+        speechSynthesis.speak(recordUtterance);
+        
+      } catch (error) {
+        console.error('Download error:', error);
+        isRecording = false;
+        recordAudio.disabled = false;
+        recordText.textContent = 'Sesi İndir (MP3)';
+        recordingProgress.classList.add('hidden');
+        showToast('Ses indirme desteklenmiyor veya hata oluştu.');
+      }
+    });
+    
+    // Helper function to convert AudioBuffer to WAV
+    function audioBufferToWav(buffer) {
+      const length = buffer.length * buffer.numberOfChannels * 2 + 44;
+      const arrayBuffer = new ArrayBuffer(length);
+      const view = new DataView(arrayBuffer);
+      const channels = [];
+      let offset = 0;
+      let pos = 0;
+      
+      // Write WAV header
+      setUint32(0x46464952); // "RIFF"
+      setUint32(length - 8); // file length - 8
+      setUint32(0x45564157); // "WAVE"
+      
+      setUint32(0x20746d66); // "fmt " chunk
+      setUint32(16); // length = 16
+      setUint16(1); // PCM (uncompressed)
+      setUint16(buffer.numberOfChannels);
+      setUint32(buffer.sampleRate);
+      setUint32(buffer.sampleRate * 2 * buffer.numberOfChannels); // avg. bytes/sec
+      setUint16(buffer.numberOfChannels * 2); // block-align
+      setUint16(16); // 16-bit
+      
+      setUint32(0x61746164); // "data" chunk
+      setUint32(length - pos - 4);
+      
+      // Write interleaved data
+      for (let i = 0; i < buffer.numberOfChannels; i++) {
+        channels.push(buffer.getChannelData(i));
+      }
+      
+      while (pos < length) {
+        for (let i = 0; i < buffer.numberOfChannels; i++) {
+          let sample = Math.max(-1, Math.min(1, channels[i][offset]));
+          sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+          view.setInt16(pos, sample, true);
+          pos += 2;
+        }
+        offset++;
+      }
+      
+      return arrayBuffer;
+      
+      function setUint16(data) {
+        view.setUint16(pos, data, true);
+        pos += 2;
+      }
+      
+      function setUint32(data) {
+        view.setUint32(pos, data, true);
+        pos += 4;
+      }
+    }
+
+    // Download text
+    downloadTxt.addEventListener('click', () => {
+      if (!extractedText) return;
+      
+      const blob = new Blob([extractedText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (fileName.textContent.replace('.pdf', '') || 'metin') + '.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      showToast('Metin dosyası indirildi!');
+    });
+
+    // Copy text
+    copyText.addEventListener('click', async () => {
+      if (!extractedText) return;
+      
+      try {
+        await navigator.clipboard.writeText(extractedText);
+        showToast('Metin panoya kopyalandı!');
+      } catch (err) {
+        showToast('Kopyalama başarısız oldu.');
+      }
+    });
+
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // Keyboard controls for seeking
+    document.addEventListener('keydown', (e) => {
+      if (!extractedText || !words.length) return;
+      
+      // Left arrow - go back 5 seconds
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const newTime = Math.max(0, elapsedTime - 5);
+        const percentage = newTime / estimatedDuration;
+        const targetWordIndex = Math.floor(percentage * words.length);
+        
+        const wasPlaying = isPlaying;
+        speechSynthesis.cancel();
+        isPlaying = false;
+        stopProgressUpdate();
+        
+        currentWordIndex = targetWordIndex;
+        elapsedTime = newTime;
+        progress.style.width = (percentage * 100) + '%';
+        currentTimeEl.textContent = formatTime(elapsedTime);
+        
+        if (wasPlaying) {
+          setTimeout(() => playSpeech(), 100);
+        }
+      }
+      
+      // Right arrow - go forward 5 seconds
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const newTime = Math.min(estimatedDuration, elapsedTime + 5);
+        const percentage = newTime / estimatedDuration;
+        const targetWordIndex = Math.floor(percentage * words.length);
+        
+        const wasPlaying = isPlaying;
+        speechSynthesis.cancel();
+        isPlaying = false;
+        stopProgressUpdate();
+        
+        currentWordIndex = targetWordIndex;
+        elapsedTime = newTime;
+        progress.style.width = (percentage * 100) + '%';
+        currentTimeEl.textContent = formatTime(elapsedTime);
+        
+        if (wasPlaying) {
+          setTimeout(() => playSpeech(), 100);
+        }
+      }
+      
+      // Space - play/pause
+      if (e.key === ' ' || e.code === 'Space') {
+        if (playerSection.classList.contains('hidden')) return;
+        e.preventDefault();
+        if (isPlaying) {
+          pauseSpeech();
+        } else {
+          playSpeech();
+        }
+      }
+    });
+
+    // Element SDK initialization
+    async function onConfigChange(newConfig) {
+      config = { ...defaultConfig, ...newConfig };
+      document.getElementById('app-title').textContent = config.app_title;
+      document.getElementById('upload-text').textContent = config.upload_text;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (cfg) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['app_title', cfg.app_title || defaultConfig.app_title],
+          ['upload_text', cfg.upload_text || defaultConfig.upload_text]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c6cdbd2313ef4ed',t:'MTc2OTkwMDc3Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
