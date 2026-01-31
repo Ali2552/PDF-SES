@@ -361,13 +361,26 @@
         (v.lang.startsWith('tr') && v.name.includes('Microsoft'))
       );
       
+      // Create recommended section
+      const recommendedGroup = document.createElement('optgroup');
+      recommendedGroup.label = '⭐ Önerilen';
+      
       if (tolgaVoice) {
         selectedVoice = tolgaVoice;
         const option = document.createElement('option');
         option.value = tolgaVoice.name;
-        option.textContent = `${tolgaVoice.name} (${tolgaVoice.lang}) ⭐`;
+        option.textContent = `Microsoft Tolga (Türkçe) ⭐`;
         option.selected = true;
-        voiceSelect.appendChild(option);
+        recommendedGroup.appendChild(option);
+        voiceSelect.appendChild(recommendedGroup);
+      } else {
+        // Add Microsoft Tolga as disabled option if not available
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Microsoft Tolga (Cihazınızda yok)';
+        option.disabled = true;
+        recommendedGroup.appendChild(option);
+        voiceSelect.appendChild(recommendedGroup);
       }
       
       if (turkishVoices.length > 0) {
@@ -1303,5 +1316,5 @@
       });
     }
   </script>
- <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c6cfce25235f51b',t:'MTc2OTkwMjEzMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c6d04bdf7e5f51b',t:'MTc2OTkwMjQ1My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
