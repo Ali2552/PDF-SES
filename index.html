@@ -104,6 +104,21 @@
       cursor: pointer;
       border: none;
     }
+
+    @media (max-width: 768px) {
+      .speed-btn {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+      }
+      
+      #pdf-container {
+        max-height: 300px !important;
+      }
+      
+      .glass-card {
+        padding: 1rem;
+      }
+    }
   </style>
   <style>@view-transition { navigation: auto; }</style>
   <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
@@ -336,25 +351,38 @@
       voices = speechSynthesis.getVoices();
       voiceSelect.innerHTML = '';
       
-      const defaultOption = document.createElement('option');
-      defaultOption.value = '';
-      defaultOption.textContent = 'Varsayılan ses';
-      voiceSelect.appendChild(defaultOption);
-      
       // Prefer Turkish voices
       const turkishVoices = voices.filter(v => v.lang.startsWith('tr'));
       const otherVoices = voices.filter(v => !v.lang.startsWith('tr'));
       
+      // Try to find Microsoft Tolga
+      const tolgaVoice = voices.find(v => 
+        v.name.includes('Tolga') || 
+        (v.lang.startsWith('tr') && v.name.includes('Microsoft'))
+      );
+      
+      if (tolgaVoice) {
+        selectedVoice = tolgaVoice;
+        const option = document.createElement('option');
+        option.value = tolgaVoice.name;
+        option.textContent = `${tolgaVoice.name} (${tolgaVoice.lang}) ⭐`;
+        option.selected = true;
+        voiceSelect.appendChild(option);
+      }
+      
       if (turkishVoices.length > 0) {
         const trGroup = document.createElement('optgroup');
-        trGroup.label = 'Türkçe';
+        trGroup.label = 'Türkçe Sesler';
         turkishVoices.forEach(voice => {
+          if (tolgaVoice && voice.name === tolgaVoice.name) return; // Skip if already added
           const option = document.createElement('option');
           option.value = voice.name;
           option.textContent = `${voice.name} (${voice.lang})`;
           trGroup.appendChild(option);
         });
-        voiceSelect.appendChild(trGroup);
+        if (trGroup.children.length > 0) {
+          voiceSelect.appendChild(trGroup);
+        }
       }
       
       if (otherVoices.length > 0) {
@@ -367,6 +395,12 @@
           otherGroup.appendChild(option);
         });
         voiceSelect.appendChild(otherGroup);
+      }
+      
+      if (!tolgaVoice && turkishVoices.length > 0) {
+        // Auto-select first Turkish voice if Tolga not found
+        selectedVoice = turkishVoices[0];
+        voiceSelect.value = turkishVoices[0].name;
       }
     }
 
@@ -1003,7 +1037,7 @@
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
             
-            showToast('Ses dosyas   indirildi! (' + currentSpeed + 'x hız)');
+            showToast('Ses dosyas�� indirildi! (' + currentSpeed + 'x hız)');
           } catch (conversionError) {
             console.error('Conversion error:', conversionError);
             // Fallback: download as WebM with MP3 extension
@@ -1269,5 +1303,5 @@
       });
     }
   </script>
- <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c6cdbd2313ef4ed',t:'MTc2OTkwMDc3Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c6cfce25235f51b',t:'MTc2OTkwMjEzMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
